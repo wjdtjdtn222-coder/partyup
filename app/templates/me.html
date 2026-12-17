@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}내 파티{% endblock %}
+{% block body %}<h1>내 파티</h1>
+<section id="accounts"><h2>내 게임 계정 관리</h2>
+<p>게임에서 초대받을 때 쓰는 닉네임만 등록하세요. 파티가 끝나기 전까지 파티장과 승인된 파티원에게 공개됩니다.</p>
+{% for game, spec in games.items() %}
+{% set saved=accounts.get(game) %}
+{% set data=request.form if invalid_game==game else (saved or {}) %}
+<form class="account item" id="account-{{ game }}" method="post" action="/me/accounts/{{ game }}/{{ 'edit' if saved else 'create' }}">
+{{ token() }}
+<strong>{{ spec.name }}</strong>
+{% if saved %}<span>{{ saved.game_nickname }}{{ '#'~saved.tagline if saved.tagline else '' }}</span>{% endif %}
+<label>게임 닉네임<input name="game_nickname" required maxlength="{{ name_limit }}" value="{{ data.get('game_nickname','') }}" placeholder="게임 닉네임">
+{% if invalid_game==game %}{{ err('game_nickname') }}{% endif %}</label>
+{% if game!='pubg' %}
+<label>태그라인<input name="tagline" required maxlength="{{ tag_limit }}" value="{{ data.get('tagline','') }}" placeholder="# 제외">
+{% if invalid_game==game %}{{ err('tagline') }}{% endif %}</label>
+{% endif %}
+<div class="actions"><button>{{ '수정' if saved else '등록' }}</button>
+{% if saved %}<button class="danger" formnovalidate formaction="/me/accounts/{{ game }}/delete" data-confirm="등록한 게임 계정을 삭제하시겠어요?">삭제</button>{% endif %}</div>
+</form>
+{% endfor %}</section>
+{% for name,rows in sections.items() %}
+<section><h2>{{ name }}</h2>
+{% for p in rows %}<div class="line item"><a href="/parties/{{ p.id }}">{{ p.title }}</a>
+<span>{{ labels[p.status] }}{{ ' · '~labels[p.progress] if p.progress }}</span></div>
+{% else %}아직 내역이 없어요.{% endfor %}</section>
+{% endfor %}{% endblock %}

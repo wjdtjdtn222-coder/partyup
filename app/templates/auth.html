@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% set heading = "회원가입" if signup else "로그인" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block body %}
+<section class="compact"><h1>{{ heading }}</h1>
+<form method="post" class="stack">{{ token() }}
+{% for key,label in [('username','아이디'),('nickname','닉네임'),('password','비밀번호'),('confirm','비밀번호 확인')] if signup or key in ['username','password'] %}
+{% set secret = key in ['password','confirm'] %}
+<label>{{ label }}
+<input name="{{ key }}" type="{{ 'password' if secret else 'text' }}" required
+ maxlength="{{ limits.get(key,limits.password) }}" value="{{ '' if secret else request.form.get(key,'') }}"
+ placeholder="{{ {'username':'영문·숫자·밑줄 4~20자','password':'8~128자','nickname':'2~12자'}.get(key,'한 번 더 입력하세요') }}">
+{{ err(key) }}</label>
+{% endfor %}
+<button>{{ heading }}</button>
+<a href="{{ '/login' if signup else '/register' }}">{{ '로그인' if signup else '회원가입' }}</a>
+</form></section>{% endblock %}

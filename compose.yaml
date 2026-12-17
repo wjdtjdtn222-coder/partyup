@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${HOST_PORT:-8000}:8000"
+    volumes:
+      - data:/srv/instance
+    restart: unless-stopped
+volumes:
+  data:

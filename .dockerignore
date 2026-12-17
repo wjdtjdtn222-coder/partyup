@@ -1,0 +1,7 @@
+*
+!app/
+!app/**
+!requirements.txt
+local-brief/
+.env
+**/__pycache__/

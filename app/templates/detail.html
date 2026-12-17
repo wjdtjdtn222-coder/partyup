@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block body %}
+{% set path='/parties/'~p.id %}
+{% set active=p.status!='CLOSED' %}
+{% set spec=games[p.game] %}
+{% macro action(key,name,a=None) %}
+<form method="post" action="{{ path }}/{{ 'applications/'~a.id~'/' if a }}{{ key }}">
+{{ token() }}<button {% if key in ['close','kick'] %}class="danger" data-confirm="{{ a.nickname~' 님을 강퇴' if a else '파티를 종료' }}하시겠어요?"{% endif %}>{{ name }}</button></form>
+{% endmacro %}
+<section>
+<div class="line"><b class="{{ p.status }}">{{ labels[p.status] }}</b><time>{{ p.created_at|kst }} (한국 시간)</time></div>
+<h1>{{ p.title }}</h1>
+<p>{{ spec.name }} · {{ spec.modes[p.mode][0] }} · 마이크 {{ p.mic }}
+{% for value in [p.pubg_match,p.perspective,p.position,p.tier] if value %} · {{ value }}{% endfor %}</p>
+<p class="description">{{ p.description }}</p>
+<h2>참여자 {{ names|length }}/{{ p.capacity }}명 · 빈자리 {{ p.capacity-names|length }}명</h2>
+{% if private %}
+<div id="private-roster">
+<div id="members">
+{% for m in members %}
+<div class="member">
+<span><b>{{ '파티장' if m.leader else '파티원' }}</b> {{ m.nickname }}
+{% if m.position %} · {{ m.position }}{% endif %}{% if m.tier %} · {{ m.tier }}{% endif %}</span>
+{% if m.game_nickname %}<div class="invite"><input readonly aria-label="초대용 게임 닉네임" value="{{ m.game_nickname }}{{ '#'~m.tagline if m.tagline else '' }}"><button type="button" class="outline copy">복사</button></div>
+{% else %}<span>미등록</span>{% endif %}
+</div>
+{% endfor %}
+</div>
+<div id="copy-result" role="status"></div>
+</div>
+{% else %}
+{% for name in names %}<p>{{ '파티장' if loop.first else '파티원' }} · {{ name }}</p>{% endfor %}
+{% endif %}
+{% if active and g.user and not registered %}
+<p>이 게임의 계정이 미등록 상태입니다. <a class="outline" href="/me#account-{{ p.game }}">내 게임 계정 관리</a></p>
+{% endif %}
+{% if me %}<p>내 신청 상태 · {{ labels[me.status] }}</p>{% endif %}
+{% if active %}
+{% if leader %}<div class="actions"><a class="outline" href="{{ path }}/edit">수정</a>{{ action('close','파티 종료') }}</div>
+{% elif not g.user %}<a href="/login">로그인하고 신청하기</a>
+{% elif me and me.status=='PENDING' %}{{ action('cancel','신청 취소',me) }}
+{% elif me and me.status=='APPROVED' %}{{ action('leave','탈퇴',me) }}
+{% elif registered and p.status=='OPEN' and (not me or me.status in ['CANCELED','LEFT']) %}
+<form method="post" class="stack" action="{{ path }}/apply">{{ token() }}
+{% if p.mode not in hidden_modes %}
+{% if spec.roles %}<label>플레이 포지션<select name="position">{% for pos in spec.roles %}<option {{ 'selected' if request.form.get('position')==pos }}>{{ pos }}</option>{% endfor %}</select>{{ err('position') }}</label>{% endif %}
+<label>티어 (선택)<input name="tier" maxlength="{{ limits.tier }}" value="{{ request.form.get('tier','') }}">{{ err('tier') }}</label>
+{% endif %}<button>참여 신청</button></form>
+{% endif %}{% endif %}</section>
+{% if leader %}<section><h2>신청 목록</h2>
+{% for a in rows %}<div class="line item"><span>{{ a.nickname }} · {{ labels[a.status] }}{% if a.position %} · {{ a.position }}{% endif %}{% if a.tier %} · {{ a.tier }}{% endif %}</span>
+<div class="actions">
+{% if active and a.status=='PENDING' %}
+{% if p.status=='OPEN' %}{{ action('approve','승인',a) }}{% endif %}{{ action('reject','거절',a) }}
+{% elif active and a.status=='APPROVED' %}{{ action('kick','강퇴',a) }}{% endif %}
+</div></div>{% else %}아직 신청자가 없어요.{% endfor %}</section>{% endif %}
+{% if private %}
+<section id="chat" data-url="/api/parties/{{ p.id }}/messages">
+<h2>파티 채팅</h2>
+<div id="messages" role="log" aria-label="파티 메시지" tabindex="0"></div>
+<p id="chat-status" role="status"></p>
+<button type="button" id="retry-chat" class="outline" hidden>다시 불러오기</button>
+<form id="compose" method="post" action="/api/parties/{{ p.id }}/messages">{{ token() }}
+<input name="content" required autocomplete="off" placeholder="메시지를 입력하세요" aria-label="메시지">
+<button>전송</button></form>
+<div id="length">0/{{ chat_limit }}</div>
+</section>
+<script defer src="/static/chat.js"></script>
+{% endif %}
+{% endblock %}

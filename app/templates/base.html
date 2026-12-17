@@ -1,0 +1,28 @@
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro err(key) %}{% if errors and errors.get(key) %}<small role="alert">{{ errors[key] }}</small>{% endif %}{% endmacro %}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}파티 찾기{% endblock %} · PartyUp</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="logo" href="/">PartyUp</a>
+<a class="menu" href="/">파티 찾기</a><a class="menu" href="/me">내 파티</a>
+<div class="right">
+{% if g.user %}
+<a href="/me">{{ g.user.nickname }} 님</a>
+<form method="post" action="/logout">{{ token() }}<button class="outline">로그아웃</button></form>
+{% else %}
+<a href="/login">로그인</a><a class="outline" href="/register">회원가입</a>
+{% endif %}
+</div></nav></header>
+<main class="wrap">
+{% for msg in get_flashed_messages() %}<p role="status" class="notice">{{ msg }}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</body></html>

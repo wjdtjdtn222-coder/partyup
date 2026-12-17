@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}파티 {{ '수정' if p else '만들기' }}{% endblock %}
+{% block body %}
+<section><h1>{{ self.title() }}</h1>
+<form class="stack" method="post" id="editor">{{ token() }}
+<div class="pair">
+{% for key,name in [('game','게임'),('mode','모드'),('capacity','정원 (파티장 포함)'),('mic','마이크'),('pubg_match','매치'),('perspective','시점'),('position','희망 포지션')] %}
+<label>{{ name }}
+<select name="{{ key }}" data-value="{{ v.get(key) or '' }}" {% if p and key in ['game','mode'] %}disabled{% endif %}>
+{% if key=='mic' %}{% for mic in mics %}<option {{ 'selected' if v.get(key)==mic }}>{{ mic }}</option>{% endfor %}{% endif %}
+</select>{{ err(key) }}</label>
+{% endfor %}
+<label>티어 (선택)<input name="tier" maxlength="{{ limits.tier }}" value="{{ v.get('tier') or '' }}">{{ err('tier') }}</label>
+</div>
+<label>모집 제목<input name="title" required maxlength="{{ limits.title }}" value="{{ v.get('title','') }}">{{ err('title') }}</label>
+<label>설명<textarea name="description" required maxlength="{{ limits.description }}" rows="5">{{ v.get('description','') }}</textarea>{{ err('description') }}</label>
+{% if not p %}
+<div id="register-game" data-games='{{ registered|tojson }}' {% if not errors or not errors.account %}hidden{% endif %}>
+파티를 만들려면 먼저 해당 게임 계정을 등록하세요. <a class="outline" href="/me#accounts">내 게임 계정 관리</a></div>
+{% endif %}
+<button>{{ '수정 저장' if p else '파티 만들기' }}</button>
+</form></section>{% include 'rules.html' %}{% endblock %}

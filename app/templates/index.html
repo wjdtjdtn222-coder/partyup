@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% macro link(game='',mode='',page=1) %}{{ url_for('parties.index',game=game or none,mode=mode or none,q=f.q or none,open_only=f.open_only or none,page=page) }}{% endmacro %}
+{% block body %}
+<div class="line heading"><h1>파티 찾기</h1><a class="btn" href="/parties/new">＋ 파티 만들기</a></div>
+<div id="board">
+<nav class="tabs" aria-label="게임">
+{% for key in [''] + games.keys()|list %}
+<a data-game="{{ key }}" class="{{ 'active' if key==f.game }}" href="{{ link(key) }}">{{ games[key].name if key else '전체' }}</a>
+{% endfor %}</nav>
+{% for game,spec in games.items() %}
+<div class="modes" data-for="{{ game }}" {% if game!=f.game %}hidden{% endif %}>
+{% for key in [''] + spec.modes.keys()|list %}
+<a data-mode="{{ key }}" class="{{ 'active' if key==f.mode }}" href="{{ link(game,key) }}">{{ spec.modes[key][0] if key else '전체 모드' }}</a>
+{% endfor %}</div>{% endfor %}
+<div class="line tools"><strong id="count" aria-live="polite">모집글 {{ result.total }}개</strong>
+<form id="search" method="get">
+<input type="hidden" name="game" value="{{ f.game }}"><input type="hidden" name="mode" value="{{ f.mode }}">
+<label><input type="checkbox" name="open_only" value="1" {% if f.open_only %}checked{% endif %}> 모집 중만 보기</label>
+<input name="q" placeholder="제목 검색" aria-label="제목 검색" maxlength="{{ limits.title }}" value="{{ f.q }}"><button>검색</button>
+</form></div>
+<p id="progress" role="status" hidden></p>
+<div class="scroll"><table>
+<thead><tr>{% for h in ['상태','게임 / 모드','모집 제목','마이크','파티장','인원'] %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for p in result['items'] %}
+<tr><td class="{{ p.status }}">{{ labels[p.status] }}</td>
+<td><span class="game-name">{{ games[p.game].name }}</span><span class="game-mode">{{ games[p.game].modes[p.mode][0] }}</span></td>
+<td><a href="/parties/{{ p.id }}">{{ p.title }}</a></td><td>{{ p.mic }}</td>
+<td>{{ p.leader }}</td><td>{{ p.members }}/{{ p.capacity }}명</td></tr>
+{% endfor %}</tbody></table></div>
+<section id="empty" {% if result['items'] %}hidden{% endif %}>조건에 맞는 파티가 없어요　<a href="/">초기화</a></section>
+{% set last=(result.total+9)//10 %}
+<nav id="pages" aria-label="페이지">
+{% if result['items'] %}
+{% for page in [f.page-1] + range([1,f.page-2]|max,[last+1,f.page+3]|min)|list + [f.page+1] %}
+<a {% if 1<=page<=last %}href="{{ link(f.game,f.mode,page) }}"{% endif %} class="{{ 'active' if page==f.page }}">{{ '‹' if loop.first else '›' if loop.last else page }}</a>
+{% endfor %}{% endif %}</nav></div>
+{% include 'rules.html' %}
+{% endblock %}
